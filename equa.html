@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVP EDU — Calculadora de Equações</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #080c16;
+      --surface: #0d1220;
+      --card:    #121b2e;
+      --border:  #1a2d48;
+      --text:    #d4e6f6;
+      --muted:   #3d5c7a;
+      --green:   #00d98b;
+      --blue:    #38bdf8;
+      --red:     #f87171;
+      --amber:   #fbbf24;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      background-image:
+        radial-gradient(ellipse at 15% 60%, rgba(0,217,139,.04) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 15%, rgba(56,189,248,.04) 0%, transparent 50%);
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 210px;
+      min-height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 36px 14px 24px;
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      z-index: 20;
+    }
+
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--green);
+      text-align: center;
+      letter-spacing: 3px;
+      line-height: 1;
+    }
+    .logo-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
+      margin-bottom: 38px;
+    }
+
+    .sbtn {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 7px;
+      transition: all .18s ease;
+      display: flex; align-items: center; gap: 9px;
+      text-align: left;
+    }
+    .sbtn:hover { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); }
+    .sbtn.g { border-color: rgba(0,217,139,.35); color: var(--green); }
+    .sbtn.g:hover { background: rgba(0,217,139,.08); border-color: var(--green); }
+    .sbtn.r { border-color: rgba(248,113,113,.2); color: var(--red); }
+    .sbtn.r:hover { background: rgba(248,113,113,.07); border-color: var(--red); }
+
+    .sdiv { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    .sfooter {
+      margin-top: auto;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.8;
+      opacity: .6;
+    }
+
+    /* ─── MAIN ─── */
+    .main {
+      margin-left: 210px;
+      flex: 1;
+      padding: 44px 50px 70px;
+      max-width: calc(100vw - 210px);
+    }
+
+    .ph { margin-bottom: 34px; }
+    .ph h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .ph h1 em { color: var(--green); font-style: italic; }
+    .ph p { font-size: 13px; color: var(--muted); }
+
+    /* ─── TABS ─── */
+    .tabs {
+      display: flex; gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 6px;
+      width: fit-content;
+      margin-bottom: 30px;
+    }
+    .tbtn {
+      padding: 10px 28px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Nunito', sans-serif;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+    .tbtn:hover:not(.active) { color: var(--text); background: rgba(255,255,255,.03); }
+    .tbtn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 12px rgba(0,0,0,.4);
+    }
+    #t1.active { color: var(--green); }
+    #t2.active { color: var(--blue); }
+
+    /* ─── PANELS ─── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ─── GRID ─── */
+    .grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* ─── CARD ─── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+    }
+    .ctitle {
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    /* ─── EQ PREVIEW ─── */
+    .eqprev {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
+      padding: 13px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 20px;
+      color: var(--amber);
+      letter-spacing: .5px;
+      transition: border-color .25s;
+      min-height: 46px;
+    }
+
+    /* ─── FIELDS ─── */
+    .field { margin-bottom: 13px; }
+    .flabel {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .finput {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .2s;
+      -moz-appearance: textfield;
+    }
+    .finput::-webkit-outer-spin-button,
+    .finput::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .finput:focus { border-color: var(--green); }
+    #p2 .finput:focus { border-color: var(--blue); }
+    .finput::placeholder { color: rgba(61,92,122,.55); }
+
+    .errmsg {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 13px;
+      background: rgba(248,113,113,.07);
+      border: 1px solid rgba(248,113,113,.18);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .cbtn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 9px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 13.5px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: all .2s ease;
+    }
+    .cbtn1 {
+      background: var(--green); color: #031108;
+      box-shadow: 0 4px 18px rgba(0,217,139,.2);
+    }
+    .cbtn1:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(0,217,139,.35); background: #00efA0; }
+    .cbtn1:active { transform: translateY(0); }
+    .cbtn2 {
+      background: var(--blue); color: #011422;
+      box-shadow: 0 4px 18px rgba(56,189,248,.2);
+    }
+    .cbtn2:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(56,189,248,.35); background: #7dd3fc; }
+    .cbtn2:active { transform: translateY(0); }
+
+    /* ─── RESULT ─── */
+    .rempty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      color: var(--muted);
+      gap: 12px;
+      text-align: center;
+    }
+    .rempty-icon {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 36px;
+      opacity: .22;
+    }
+    .rempty-txt { font-size: 13.5px; max-width: 190px; line-height: 1.55; }
+
+    .rcontent { display: none; }
+    .rcontent.show { display: block; animation: fadeUp .3s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .rbig {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 34px;
+      font-weight: 600;
+      text-align: center;
+      white-space: pre-line;
+      line-height: 1.35;
+      padding: 18px 12px;
+      background: var(--surface);
+      border-radius: 11px;
+      margin-bottom: 20px;
+    }
+    .rbig.cg { color: var(--green); }
+    .rbig.cb { color: var(--blue); }
+    .rbig.cr { color: var(--red); }
+
+    .dpill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 13px;
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .dpill.ok  { background: rgba(0,217,139,.09);  color: var(--green); border: 1px solid rgba(0,217,139,.25); }
+    .dpill.eq  { background: rgba(251,191,36,.09);  color: var(--amber); border: 1px solid rgba(251,191,36,.25); }
+    .dpill.bad { background: rgba(248,113,113,.09); color: var(--red);   border: 1px solid rgba(248,113,113,.25); }
+
+    /* ─── STEPS ─── */
+    .steps { display: flex; flex-direction: column; gap: 9px; }
+
+    .step {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      padding: 11px 14px;
+      background: var(--surface);
+      border-radius: 9px;
+      border-left: 3px solid var(--border);
+      opacity: 0;
+      animation: stepIn .3s ease forwards;
+    }
+    .step:nth-child(1){animation-delay:.00s}
+    .step:nth-child(2){animation-delay:.07s}
+    .step:nth-child(3){animation-delay:.13s}
+    .step:nth-child(4){animation-delay:.19s}
+    .step:nth-child(5){animation-delay:.25s}
+
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateX(-7px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .sg { border-left-color: var(--green); }
+    .sb { border-left-color: var(--blue); }
+    .sa { border-left-color: var(--amber); }
+    .sr { border-left-color: var(--red); }
+
+    .sbadge {
+      width: 21px; height: 21px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9.5px; font-weight: 900;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .slabel {
+      font-size: 9.5px; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin-bottom: 4px;
+    }
+    .sval {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      white-space: pre-line;
+      line-height: 1.7;
+    }
+
+    /* ─── THEORY ─── */
+    .tsection { margin-top: 34px; }
+
+    .ttoggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 26px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: border-color .2s;
+      user-select: none;
+    }
+    .ttoggle:hover { border-color: rgba(255,255,255,.18); }
+
+    .tleft { display: flex; align-items: center; gap: 14px; }
+    .ticon {
+      width: 38px; height: 38px;
+      border-radius: 9px;
+      background: rgba(251,191,36,.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .ttitle {
+      font-family: 'Playfair Display', serif;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .tsub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .tchev {
+      font-size: 16px; color: var(--muted);
+      transition: transform .3s ease;
+    }
+    .tchev.open { transform: rotate(180deg); }
+
+    .tgrid {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .tgrid.open {
+      display: grid;
+      animation: fadeDown .25s ease;
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .tcard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 24px;
+    }
+    .thead {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 17px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tcard:nth-child(1) .thead { color: var(--green); }
+    .tcard:nth-child(2) .thead { color: var(--blue); }
+
+    .tformula {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      text-align: center;
+      padding: 11px;
+      background: var(--surface);
+      border-radius: 8px;
+      color: var(--amber);
+      margin-bottom: 15px;
+    }
+
+    .tt {
+      font-size: 13px;
+      color: #7a9cc0;
+      line-height: 1.8;
+      margin-bottom: 11px;
+    }
+    .tt strong { color: var(--text); }
+
+    .tcases { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 15px; }
+    .tcase {
+      padding: 7px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.4;
+    }
+    .tc-g { background: rgba(0,217,139,.07); border-left: 3px solid var(--green); color: #6de8b8; }
+    .tc-a { background: rgba(251,191,36,.07); border-left: 3px solid var(--amber); color: #fcd05a; }
+    .tc-r { background: rgba(248,113,113,.07); border-left: 3px solid var(--red); color: #fca5a5; }
+
+    .tex {
+      margin-top: 15px;
+      padding: 13px 15px;
+      background: var(--surface);
+      border: 1px dashed rgba(255,255,255,.06);
+      border-radius: 9px;
+    }
+    .tex + .tex { margin-top: 9px; }
+    .texlabel {
+      font-size: 9.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .texcode {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.85;
+      white-space: pre-line;
+    }
+
+    .ttip {
+      margin-top: 9px;
+      padding: 10px 13px;
+      background: rgba(56,189,248,.05);
+      border: 1px solid rgba(56,189,248,.14);
+      border-radius: 8px;
+    }
+    .ttip .texlabel { color: var(--blue); }
+  </style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="logo">SVP</div>
+  <div class="logo-tag">edu</div>
+
+  <button class="sbtn" onclick="abrirTeoria()">📚 Ver Teoria</button>
+  <hr class="sdiv">
+  <button class="sbtn g" onclick="exportar()">💾 Guardar Estudo (.txt)</button>
+  <button class="sbtn r" onclick="limpar()">🗑 Limpar Tudo</button>
+
+  <div class="sfooter">
+    <div>SVP EDU v2.0</div>
+    <div>Calculadora Educacional</div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<main class="main">
+
+  <div class="ph">
+    <h1>Calculadora de <em>Equações</em></h1>
+    <p>Resolução passo a passo · 1º e 2º grau · Para estudantes</p>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tbtn active" id="t1" onclick="switchTab(1)">1º Grau</button>
+    <button class="tbtn" id="t2" onclick="switchTab(2)">2º Grau</button>
+  </div>
+
+  <!-- ─── PANEL 1 ─── -->
+  <div class="panel active" id="p1">
+    <div class="grid">
+
+      <div class="card">
+        <p class="ctitle">Coeficientes</p>
+        <div class="eqprev" id="pr1">ax + b = 0</div>
+
+        <div class="field">
+          <label class="flabel">Coeficiente a (multiplica o x)</label>
+          <input class="finput" type="number" id="a1" placeholder="ex: 3" step="any" oninput="prevEq1()">
+        </div>
+        <div class="field">
+          <label class="flabel">Coeficiente b (termo independente)</label>
+          <input class="finput" type="number" id="b1" placeholder="ex: -9" step="any" oninput="prevEq1()">
+        </div>
+
+        <div class="errmsg" id="e1"></div>
+        <button class="cbtn cbtn1" onclick="calc1()">Calcular</button>
+      </div>
+
+      <div class="card">
+        <p class="ctitle">Resolução Passo a Passo</p>
+        <div class="rempty" id="emp1">
+          <div class="rempty-icon">f(x)</div>
+          <p class="rempty-txt">Insira os coeficientes e clique em <strong>Calcular</strong></p>
+        </div>
+        <div class="rcontent" id="rc1">
+          <div class="rbig cg" id="rb1"></div>
+          <div class="steps" id="st1"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── PANEL 2 ─── -->
+  <div class="panel" id="p2">
+    <div class="grid">
+
+      <div class="card">
+        <p class="ctitle">Coeficientes</p>
+        <div class="eqprev" id="pr2">ax² + bx + c = 0</div>
+
+        <div class="field">
+          <label class="flabel">Coeficiente a (multiplica x²)</label>
+          <input class="finput" type="number" id="a2" placeholder="ex: 1" step="any" oninput="prevEq2()">
+        </div>
+        <div class="field">
+          <label class="flabel">Coeficiente b (multiplica o x)</label>
+          <input class="finput" type="number" id="b2" placeholder="ex: -5" step="any" oninput="prevEq2()">
+        </div>
+        <div class="field">
+          <label class="flabel">Coeficiente c (termo independente)</label>
+          <input class="finput" type="number" id="c2" placeholder="ex: 6" step="any" oninput="prevEq2()">
+        </div>
+
+        <div class="errmsg" id="e2"></div>
+        <button class="cbtn cbtn2" onclick="calc2()">Calcular Raízes</button>
+      </div>
+
+      <div class="card">
+        <p class="ctitle">Resolução Passo a Passo</p>
+        <div class="rempty" id="emp2">
+          <div class="rempty-icon">f(x)</div>
+          <p class="rempty-txt">Insira os coeficientes e clique em <strong>Calcular Raízes</strong></p>
+        </div>
+        <div class="rcontent" id="rc2">
+          <div id="dpill"></div>
+          <div class="rbig cb" id="rb2"></div>
+          <div class="steps" id="st2"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── TEORIA ─── -->
+  <section class="tsection" id="teoria">
+
+    <div class="ttoggle" onclick="toggleT()">
+      <div class="tleft">
+        <div class="ticon">📖</div>
+        <div>
+          <div class="ttitle">Teoria — Equações do 1º e 2º Grau</div>
+          <div class="tsub">Conceitos, fórmulas, exemplos resolvidos e interpretação geométrica</div>
+        </div>
+      </div>
+      <div class="tchev" id="chev">▼</div>
+    </div>
+
+    <div class="tgrid" id="tgrid">
+
+      <!-- 1º GRAU -->
+      <div class="tcard">
+        <div class="thead">① Equação do 1º Grau</div>
+
+        <div class="tformula">ax + b = 0 &nbsp;|&nbsp; a ≠ 0</div>
+
+        <p class="tt">Uma equação do <strong>1º grau</strong> é toda equação onde a incógnita <strong>x</strong> aparece com expoente 1. Os números <em>a</em> e <em>b</em> chamam-se <strong>coeficientes</strong> — <em>a</em> acompanha o x, <em>b</em> é o termo independente.</p>
+
+        <p class="tt"><strong>📐 Como resolver — passo a passo:</strong></p>
+        <p class="tt">O objetivo é sempre <strong>isolar o x</strong>:<br>
+        1. Passe <em>b</em> para o outro lado (inverte o sinal)<br>
+        2. Divida ambos os lados por <em>a</em></p>
+
+        <div class="tformula" style="font-size:18px;">x = −b / a</div>
+
+        <p class="tt"><strong>⚠️ Condição obrigatória:</strong> <code style="color:var(--red)">a ≠ 0</code>.<br>
+        Se <em>a</em> for zero, o x desaparece da equação e ela deixa de ser de 1º grau. Pode virar uma contradição ou uma identidade.</p>
+
+        <p class="tt"><strong>🎯 Interpretação geométrica:</strong><br>
+        A solução é o ponto onde a <strong>reta y = ax + b cruza o eixo X</strong>. Como uma reta não pode ser horizontal e ainda cruzar o eixo em dois lugares ao mesmo tempo, sempre há <strong>exatamente uma solução</strong> (quando a ≠ 0).</p>
+
+        <div class="tex">
+          <div class="texlabel">📌 Exemplo resolvido</div>
+          <div class="texcode">Equação: 3x + 12 = 0
+
+Passo 1 → passe +12 para o outro lado:
+  3x = −12
+
+Passo 2 → divida por a = 3:
+  x = −12 ÷ 3
+
+✅ Resultado: x = −4
+
+Verificação: 3·(−4) + 12 = −12 + 12 = 0 ✓</div>
+        </div>
+
+        <div class="tex">
+          <div class="texlabel">💡 Casos especiais</div>
+          <div class="texcode">Se a = 0 e b = 0 → qualquer x serve (∞ soluções)
+Se a = 0 e b ≠ 0 → impossível (0 = b, nunca é verdade)</div>
+        </div>
+      </div>
+
+      <!-- 2º GRAU -->
+      <div class="tcard">
+        <div class="thead">② Equação do 2º Grau (Bhaskara)</div>
+
+        <div class="tformula">ax² + bx + c = 0 &nbsp;|&nbsp; a ≠ 0</div>
+
+        <p class="tt">A equação do <strong>2º grau</strong> tem x elevado ao quadrado. Ela pode ter <strong>0, 1 ou 2 soluções reais</strong>, determinadas pelo valor do <strong>discriminante Δ (Delta)</strong>.</p>
+
+        <p class="tt"><strong>📐 Passo 1 — Calcule o Discriminante:</strong></p>
+        <div class="tformula">Δ = b² − 4·a·c</div>
+
+        <div class="tcases">
+          <div class="tcase tc-g">Δ &gt; 0 → duas raízes reais distintas (x' ≠ x'')</div>
+          <div class="tcase tc-a">Δ = 0 → uma raiz real dupla (x' = x'' = −b / 2a)</div>
+          <div class="tcase tc-r">Δ &lt; 0 → nenhuma raiz real (raízes complexas)</div>
+        </div>
+
+        <p class="tt"><strong>📐 Passo 2 — Fórmula de Bhaskara:</strong></p>
+        <div class="tformula">x = (−b ± √Δ) / (2a)</div>
+
+        <p class="tt">O símbolo <strong>±</strong> gera as duas raízes:<br>
+        x' usa <strong>+√Δ</strong> &nbsp;|&nbsp; x'' usa <strong>−√Δ</strong><br>
+        Quando Δ = 0, x' = x'' (raiz dupla) e o ± não faz diferença.</p>
+
+        <p class="tt"><strong>🎯 Interpretação geométrica:</strong><br>
+        As raízes são os pontos onde a <strong>parábola y = ax²+bx+c toca o eixo X</strong>. Se <em>a &gt; 0</em> ela abre para cima; se <em>a &lt; 0</em> para baixo. Δ determina quantas vezes a curva atravessa o eixo.</p>
+
+        <div class="tex">
+          <div class="texlabel">📌 Exemplo resolvido (Δ &gt; 0)</div>
+          <div class="texcode">Equação: x² − 5x + 6 = 0
+(a = 1, b = −5, c = 6)
+
+Δ = (−5)² − 4·1·6 = 25 − 24 = 1
+
+x' = (5 + √1) / 2·1 = 6/2 = 3
+x'' = (5 − √1) / 2·1 = 4/2 = 2
+
+✅ x' = 3   e   x'' = 2
+
+Verificação: (x−3)·(x−2) = x²−5x+6 ✓</div>
+        </div>
+
+        <div class="ttip">
+          <div class="texlabel">💡 Relações de Girard (macete rápido)</div>
+          <div class="texcode" style="font-size:12px;">Soma das raízes:     x' + x'' = −b / a
+Produto das raízes:  x' · x'' =  c / a
+
+Exemplo acima: 3 + 2 = 5 = −(−5)/1 ✓
+               3 · 2 = 6 = 6/1 ✓</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<script>
+  let lastResult = '';
+  let tOpen = false;
+
+  // ── UTILS ──
+  function n(v) {
+    if (v === 0) return '0';
+    if (Number.isInteger(v)) return String(v);
+    return String(parseFloat(v.toFixed(6)));
+  }
+
+  function eqText(aS, bS) {
+    const a = aS !== '' ? parseFloat(aS) : null;
+    const b = bS !== '' ? parseFloat(bS) : null;
+    const xp = a===null ? 'a·x' : a===1 ? 'x' : a===-1 ? '−x' : `${n(a)}x`;
+    const bp = b===null ? ' + b' : b===0 ? '' : b>0 ? ` + ${n(b)}` : ` − ${n(Math.abs(b))}`;
+    return `${xp}${bp} = 0`;
+  }
+
+  function eqText2(aS, bS, cS) {
+    const a = aS !== '' ? parseFloat(aS) : null;
+    const b = bS !== '' ? parseFloat(bS) : null;
+    const c = cS !== '' ? parseFloat(cS) : null;
+    const x2 = a===null ? 'a·x²' : a===1 ? 'x²' : a===-1 ? '−x²' : `${n(a)}x²`;
+    const bx = b===null ? ' + b·x' : b===0 ? '' : b===1 ? ' + x' : b===-1 ? ' − x' : b>0 ? ` + ${n(b)}x` : ` − ${n(Math.abs(b))}x`;
+    const cp = c===null ? ' + c' : c===0 ? '' : c>0 ? ` + ${n(c)}` : ` − ${n(Math.abs(c))}`;
+    return `${x2}${bx}${cp} = 0`;
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function step(num, label, val, cls) {
+    return `<div class="step ${cls}">
+      <div class="sbadge">${num}</div>
+      <div>
+        <div class="slabel">${label}</div>
+        <div class="sval">${esc(val)}</div>
+      </div>
+    </div>`;
+  }
+
+  function showErr(id, msg) {
+    const el = document.getElementById(id);
+    el.innerHTML = `⚠️ ${msg}`;
+    el.style.display = 'flex';
+  }
+
+  // ── TABS ──
+  function switchTab(i) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+    document.getElementById('p'+i).classList.add('active');
+    document.getElementById('t'+i).classList.add('active');
+  }
+
+  // ── LIVE PREVIEW ──
+  function prevEq1() {
+    document.getElementById('pr1').textContent =
+      eqText(document.getElementById('a1').value, document.getElementById('b1').value);
+  }
+  function prevEq2() {
+    document.getElementById('pr2').textContent =
+      eqText2(document.getElementById('a2').value, document.getElementById('b2').value, document.getElementById('c2').value);
+  }
+
+  // ── CALC 1 ──
+  function calc1() {
+    const e1 = document.getElementById('e1');
+    e1.style.display = 'none';
+    const aS = document.getElementById('a1').value;
+    const bS = document.getElementById('b1').value;
+
+    if (aS === '' || bS === '') { showErr('e1','Preencha os campos <em>a</em> e <em>b</em> antes de calcular.'); return; }
+
+    const a = parseFloat(aS.replace(',','.'));
+    const b = parseFloat(bS.replace(',','.'));
+
+    if (a === 0) { showErr('e1','O coeficiente <em>a</em> não pode ser zero — o x desapareceria!'); return; }
+
+    const x = -b / a;
+    const eq = eqText(aS, bS);
+
+    const steps =
+      step('1', 'Equação original', eq, 'sg') +
+      step('2', 'Passar b para o lado direito (troca de sinal)', `${n(a)}x = −(${n(b)}) = ${n(-b)}`, 'sg') +
+      step('3', `Dividir ambos os lados por a = ${n(a)}`, `x = ${n(-b)} ÷ ${n(a)}`, 'sg') +
+      step('✓', 'Resultado final', `x = ${n(x)}`, 'sg');
+
+    document.getElementById('emp1').style.display = 'none';
+    const rc = document.getElementById('rc1');
+    rc.className = 'rcontent show';
+    document.getElementById('rb1').textContent = `x = ${n(x)}`;
+    document.getElementById('st1').innerHTML = steps;
+
+    lastResult = `EQUAÇÃO DO 1º GRAU\n${'─'.repeat(34)}\nEntradas: a = ${n(a)}, b = ${n(b)}\nEquação: ${eq}\n\nPasso 1: ${n(a)}x = ${n(-b)}\nPasso 2: x = ${n(-b)} ÷ ${n(a)}\n\nResultado: x = ${n(x)}`;
+  }
+
+  // ── CALC 2 ──
+  function calc2() {
+    const e2 = document.getElementById('e2');
+    e2.style.display = 'none';
+    const aS = document.getElementById('a2').value;
+    const bS = document.getElementById('b2').value;
+    const cS = document.getElementById('c2').value;
+
+    if (aS===''||bS===''||cS==='') { showErr('e2','Preencha todos os campos <em>a</em>, <em>b</em> e <em>c</em>.'); return; }
+
+    const a = parseFloat(aS.replace(',','.'));
+    const b = parseFloat(bS.replace(',','.'));
+    const c = parseFloat(cS.replace(',','.'));
+
+    if (a === 0) { showErr('e2','O coeficiente <em>a</em> não pode ser zero — seria uma equação de 1º grau!'); return; }
+
+    const delta = b*b - 4*a*c;
+    const eq = eqText2(aS, bS, cS);
+
+    document.getElementById('emp2').style.display = 'none';
+    const rc = document.getElementById('rc2');
+    rc.className = 'rcontent show';
+
+    // Delta pill
+    const pill = document.getElementById('dpill');
+    if (delta > 0) {
+      pill.className = 'dpill ok';
+      pill.innerHTML = `Δ = ${n(delta)} &nbsp;→&nbsp; Duas raízes reais distintas`;
+    } else if (delta === 0) {
+      pill.className = 'dpill eq';
+      pill.innerHTML = `Δ = 0 &nbsp;→&nbsp; Uma raiz real dupla`;
+    } else {
+      pill.className = 'dpill bad';
+      pill.innerHTML = `Δ = ${n(delta)} &nbsp;→&nbsp; Nenhuma raiz real`;
+    }
+
+    let stepsHTML =
+      step('1', 'Equação original', eq, 'sb') +
+      step('2', 'Calculando o Discriminante: Δ = b² − 4ac',
+        `Δ = (${n(b)})² − 4·(${n(a)})·(${n(c)})\nΔ = ${n(b*b)} − ${n(4*a*c)} = ${n(delta)}`, 'sa');
+
+    let bigText, bigCls, resultTxt;
+
+    if (delta < 0) {
+      stepsHTML += step('✗', 'Δ é negativo — sem raízes reais',
+        `Como Δ < 0, a parábola não toca o eixo X.\nAs raízes seriam números complexos (imaginárias).`, 'sr');
+      bigText = `Δ = ${n(delta)}\nSem raízes reais`;
+      bigCls  = 'rbig cr';
+      resultTxt = `Resultado: Sem raízes reais (Δ = ${n(delta)} < 0)`;
+    } else {
+      const sqD = Math.sqrt(delta);
+      const x1  = (-b + sqD) / (2*a);
+      const x2  = (-b - sqD) / (2*a);
+
+      stepsHTML += step('3', 'Calculando √Δ', `√${n(delta)} ≈ ${n(sqD)}`, 'sb');
+      stepsHTML += step('4', 'Aplicando a Fórmula de Bhaskara: x = (−b ± √Δ) / 2a',
+        `x' = (−(${n(b)}) + ${n(sqD)}) / (2·${n(a)})\n` +
+        `x' = ${n(-b+sqD)} / ${n(2*a)} = ${n(x1)}\n\n` +
+        `x'' = (−(${n(b)}) − ${n(sqD)}) / (2·${n(a)})\n` +
+        `x'' = ${n(-b-sqD)} / ${n(2*a)} = ${n(x2)}`, 'sb');
+
+      bigText = delta === 0 ? `x' = x'' = ${n(x1)}` : `x' = ${n(x1)}\nx'' = ${n(x2)}`;
+      bigCls  = 'rbig cb';
+      resultTxt = delta === 0
+        ? `Resultado: x' = x'' = ${n(x1)}`
+        : `Resultado:\n  x' = ${n(x1)}\n  x'' = ${n(x2)}`;
+    }
+
+    const rb = document.getElementById('rb2');
+    rb.textContent = bigText;
+    rb.className = bigCls;
+    document.getElementById('st2').innerHTML = stepsHTML;
+
+    lastResult = `EQUAÇÃO DO 2º GRAU\n${'─'.repeat(34)}\nEntradas: a = ${n(a)}, b = ${n(b)}, c = ${n(c)}\nEquação: ${eq}\n\nPasso 1: Calcular Δ = b² − 4ac\n  Δ = (${n(b)})² − 4·(${n(a)})·(${n(c)})\n  Δ = ${n(delta)}\n\n${resultTxt}`;
+  }
+
+  // ── TEORIA ──
+  function toggleT() {
+    tOpen = !tOpen;
+    document.getElementById('tgrid').classList.toggle('open', tOpen);
+    document.getElementById('chev').classList.toggle('open', tOpen);
+    if (tOpen) setTimeout(() => document.getElementById('teoria').scrollIntoView({ behavior:'smooth', block:'start' }), 60);
+  }
+
+  function abrirTeoria() {
+    if (!tOpen) toggleT();
+    else setTimeout(() => document.getElementById('teoria').scrollIntoView({ behavior:'smooth' }), 40);
+  }
+
+  // ── EXPORT ──
+  function exportar() {
+    if (!lastResult) { alert('Faça um cálculo antes de exportar!'); return; }
+    const date = new Date().toLocaleString('pt-BR');
+    const content = `SVP EDU — RELATÓRIO DE ESTUDO\n${'═'.repeat(36)}\nData: ${date}\n\n${lastResult}`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `svp-edu-calculo-${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ── LIMPAR ──
+  function limpar() {
+    ['a1','b1','a2','b2','c2'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('pr1').textContent = 'ax + b = 0';
+    document.getElementById('pr2').textContent = 'ax² + bx + c = 0';
+    ['1','2'].forEach(n => {
+      document.getElementById('emp'+n).style.display = 'flex';
+      document.getElementById('rc'+n).className = 'rcontent';
+      document.getElementById('e'+n).style.display = 'none';
+    });
+    lastResult = '';
+  }
+
+  // ── ENTER KEY ──
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const active = document.querySelector('.panel.active');
+    if (active && active.id === 'p1') calc1();
+    else calc2();
+  });
+</script>
+
+</body>
+</html>
